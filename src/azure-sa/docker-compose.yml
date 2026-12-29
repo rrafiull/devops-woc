@@ -1,0 +1,16 @@
+services:
+  filevault:
+    build: .
+    image: filevault:local
+    init: true # lets the app stop promptly
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env # Azure storage details, never committed
+    environment:
+      PORT: 3000
+    volumes:
+      - filevault-data:/data # keeps the file list when the container is replaced
+
+volumes:
+  filevault-data:

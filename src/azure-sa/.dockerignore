@@ -1,0 +1,10 @@
+# Keep secrets, tests and local files out of the image
+.env
+.env.*
+node_modules
+coverage
+uploads
+test
+filesData.json
+Dockerfile
+docker-compose.yml
