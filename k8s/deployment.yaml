@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: filevault
+  labels:
+    app: filevault
+spec:
+  # One copy only: each pod would keep its own separate file list
+  replicas: 1
+  # Stop the old pod before starting the new one, as they share a disk
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: filevault
+  template:
+    metadata:
+      labels:
+        app: filevault
+    spec:
+      # Run as the image's "node" user, not root, and let it write to the disk
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: filevault
+          image: filevaultraf2026.azurecr.io/filevault:v1
+          ports:
+            - name: http
+              containerPort: 3000
+          # Azure storage details, created separately so they're never in Git
+          envFrom:
+            - secretRef:
+                name: filevault-azure
+          env:
+            - name: PORT
+              value: "3000"
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          # Only send traffic once the app answers
+          readinessProbe:
+            httpGet:
+              path: /files
+              port: http
+            periodSeconds: 5
+          # Restart the container if the app stops answering
+          livenessProbe:
+            httpGet:
+              path: /files
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: filevault-data

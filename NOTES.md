@@ -33,6 +33,16 @@
 - **Why:** it's private, and Azure can pull from it when deploying
 - **Learned:** my Mac has an ARM chip, so I had to build for `linux/amd64` to match the machines in Azure
 
+
+## Module 6: Kubernetes (optional)
+
+- **Tools:** Azure Kubernetes Service, kubectl
+- **What I did:** deployed `filevault:v1` from my registry, gave it a public address and a disk for its file list, then deleted the pod to watch it recover
+- **Why:** Kubernetes keeps the app running and replaces it if it fails
+- **Learned:** pods are disposable, so anything that must last needs a disk. I limited access to my own IP address because the app has no login
+- **Limitation:** it can only run one copy, because each pod would keep its own file list. A shared database would fix that
+
+
 ## Module 7: Infrastructure as Code
 
 - **Tools:** Terraform, Azure Kubernetes Service (AKS)
