@@ -51,12 +51,22 @@
 - **Learned:** state links the code to real resources. Renaming a resource in code makes Terraform want to destroy and recreate it, unless you update the state too
 - **What went wrong:** my first choice of VM size wasn't available on my subscription. The size is a variable, so it was a one-line change
 
+
+## Module 9: Continuous Deployment
+
+- **Tools:** GitHub Actions, Azure App Service, Azure Key Vault
+- **What I did:** extended the pipeline so every merge to `main` builds an image, deploys it and tests the live site
+- **Why:** releases are quick and repeatable, and only happen if every check passes
+- **Secrets:** the storage key is in Key Vault, and only the app can read it. The pipeline signs in to Azure with a short-lived token, so there's no password in GitHub
+- **What went wrong:** my free account allowed no App Service machines in UK South. The region is a variable, so I moved the web app to Sweden Central
+
 ## Would improve next
 
 - Move the Terraform state from my laptop to shared Azure storage with locking
 - Fix the vulnerable packages that `npm audit` found in the original app (12 at the start)
-- Store the Azure storage key somewhere safer than a `.env` file
-- Give the file list lasting storage in the cluster
+- Add a login, so the site doesn't have to be limited to my IP address
+- Keep the file list in a database, so the app can run more than one copy
+
 
 ## Costs
 
