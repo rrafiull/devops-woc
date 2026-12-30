@@ -17,6 +17,10 @@ COPY public ./public
 RUN mkdir /data && chown node:node /data
 WORKDIR /data
 
+# The pipeline sets this to the Git commit it built
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+
 # Don't run as root
 USER node
 

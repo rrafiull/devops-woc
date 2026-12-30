@@ -9,6 +9,12 @@ const { BlobServiceClient, StorageSharedKeyCredential } = require('@azure/storag
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Where to keep the file list and temporary uploads, if not the current folder
+if (process.env.DATA_DIR) {
+    fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
+    process.chdir(process.env.DATA_DIR);
+}
+
 const upload = multer({ dest: 'uploads/' });
 
 const sharedKeyCredential = new StorageSharedKeyCredential(
@@ -38,6 +44,12 @@ const saveFilesData = (files) => {
 };
 
 let files = loadFilesData();
+
+// Show which version is running, so a deployment can be checked
+app.use((req, res, next) => {
+    res.set('X-App-Version', process.env.APP_VERSION || 'dev');
+    next();
+});
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());

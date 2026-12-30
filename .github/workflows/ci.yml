@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -65,3 +65,57 @@ jobs:
           projectBaseDir: src/azure-sa
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  deploy:
+    name: Deploy to App Service
+    runs-on: ubuntu-latest
+    needs: sonarqube # and so on lint and test too
+    # Pull requests are checked but never deployed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write # sign in to Azure with a short-lived token, not a password
+    concurrency: deploy # one deployment at a time
+    env:
+      REGISTRY: filevaultraf2026
+      WEB_APP: app-filevault-raf2026
+      RESOURCE_GROUP: rg-filevault-woc
+      IMAGE: filevaultraf2026.azurecr.io/filevault:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # These three are IDs, not secrets
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build and push the image
+        run: |
+          az acr login --name "$REGISTRY"
+          docker build --build-arg APP_VERSION="$GITHUB_SHA" -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Deploy the image
+        run: |
+          az webapp config container set --name "$WEB_APP" --resource-group "$RESOURCE_GROUP" \
+            --container-image-name "$IMAGE" --output none
+
+      # The site only accepts approved IP addresses, so let this machine in
+      # for the check, then remove it again
+      - name: Allow this machine to reach the site
+        run: |
+          MY_IP=$(curl -4 -sf --retry 3 https://api.ipify.org)
+          az webapp config access-restriction add --name "$WEB_APP" --resource-group "$RESOURCE_GROUP" \
+            --rule-name pipeline --action Allow --ip-address "$MY_IP/32" --priority 200 --output none
+
+      - name: Check the new version works
+        run: bash ../../.github/scripts/check-deployment.sh
+
+      - name: Remove this machine's access
+        if: always()
+        run: |
+          az webapp config access-restriction remove --name "$WEB_APP" --resource-group "$RESOURCE_GROUP" \
+            --rule-name pipeline --output none
