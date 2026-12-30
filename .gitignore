@@ -33,3 +33,10 @@ Thumbs.db
 # Test coverage
 **/coverage/
 .scannerwork/
+
+# Terraform: the state holds secrets, so never commit it
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
