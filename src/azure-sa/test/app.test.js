@@ -19,9 +19,10 @@ describe('FileVault', () => {
     let app;
 
     before(() => {
-        // The app writes files to the current folder, so use a temporary one
+        // Keep the files that the app writes in a temporary folder
         tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'filevault-'));
-        process.chdir(tempDir);
+        process.env.DATA_DIR = path.join(tempDir, 'data');
+        process.env.APP_VERSION = 'test-version';
         app = require('../index');
     });
 
@@ -49,6 +50,10 @@ describe('FileVault', () => {
         await request(app).get('/').expect(200).expect('Content-Type', /html/);
     });
 
+    it('says which version is running', async () => {
+        await request(app).get('/').expect('X-App-Version', 'test-version');
+    });
+
     it('starts with no files', async () => {
         await request(app).get('/files').expect(200, []);
     });
@@ -70,6 +75,7 @@ describe('FileVault', () => {
 
         await request(app).delete(`/files/${listed.body[0].key}`).expect(200);
         await request(app).get('/files').expect(200, []);
+        assert.ok(fs.existsSync(path.join(tempDir, 'data', 'filesData.json')));
     });
 
     it('returns 500 when Azure rejects an upload', async () => {

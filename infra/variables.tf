@@ -27,3 +27,50 @@ variable "node_count" {
   type        = number
   default     = 1
 }
+
+variable "app_location" {
+  description = "Azure region for App Service, in case UK South has no room"
+  type        = string
+  default     = "uksouth"
+}
+
+variable "web_app_name" {
+  description = "Web app name, unique across Azure"
+  type        = string
+  default     = "app-filevault-raf2026"
+}
+
+variable "key_vault_name" {
+  description = "Key vault name, unique across Azure"
+  type        = string
+  default     = "kv-filevault-raf2026"
+}
+
+variable "storage_account_name" {
+  description = "Existing storage account that holds the uploaded files"
+  type        = string
+  default     = "filevaultraf2026"
+}
+
+variable "storage_container_name" {
+  description = "Blob container inside the storage account"
+  type        = string
+  default     = "filevault"
+}
+
+# These two have no default: set them in terraform.tfvars, which Git ignores
+
+variable "my_ip" {
+  description = "Your public IP address, the only one allowed to open the site"
+  type        = string
+}
+
+variable "github_repo" {
+  description = "Repo in GitHub's token format: repo:OWNER@OWNER_ID/REPO@REPO_ID"
+  type        = string
+
+  validation {
+    condition     = can(regex("^repo:[^@/]+@[0-9]+/[^@/]+@[0-9]+$", var.github_repo))
+    error_message = "Must look like repo:OWNER@OWNER_ID/REPO@REPO_ID."
+  }
+}
