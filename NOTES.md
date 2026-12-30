@@ -1,1 +1,56 @@
 # DevOps WoC notes
+
+**App:** FileVault, a Node.js app that uploads files to Azure Blob Storage
+
+**The chain so far:** push code → lint, test and scan → build image → store in registry → Kubernetes cluster ready to run it
+
+## Module 2: Version control
+
+- **Tools:** Git, GitHub
+- **What I did:** created my repo, then merged in the FileVault training app
+- **Why:** every change is tracked and can be undone
+- **Learned:** `origin` is my repo and `upstream` is the original app's repo. Merging two repos with separate histories needs `--allow-unrelated-histories`
+
+## Module 3: Continuous Integration
+
+- **Tools:** GitHub Actions, ESLint, Mocha, SonarQube Cloud
+- **What I did:** built a pipeline that runs linting, then 7 unit tests, then a SonarQube scan on every push to `main` and every pull request
+- **Why:** it runs where the code lives, with no server to manage
+- **Learned:** each job runs on a fresh machine, so the coverage report has to be passed between jobs as an artifact
+- **What went wrong:** run #2 failed because the pipeline was still set up for an earlier Python app. Updating it for FileVault fixed it in run #3
+
+## Module 4: Containerisation
+
+- **Tools:** Docker, Docker Compose
+- **What I did:** wrote a two-stage Dockerfile and a Compose file, then uploaded a file to Azure from the running container
+- **Why:** the app runs the same way on my laptop and in Azure
+- **Learned:** containers are disposable, so FileVault's file list needs a volume to survive. Secrets come from `.env` at run time and never go in the image
+
+## Module 5: Container Registry (optional)
+
+- **Tool:** Azure Container Registry (Basic tier)
+- **What I did:** pushed `filevault:v1`, deleted my local copy, pulled it back and ran it. The digests matched
+- **Why:** it's private, and Azure can pull from it when deploying
+- **Learned:** my Mac has an ARM chip, so I had to build for `linux/amd64` to match the machines in Azure
+
+## Module 7: Infrastructure as Code
+
+- **Tools:** Terraform, Azure Kubernetes Service (AKS)
+- **What I did:** imported my hand-made registry into Terraform, then created a one-node Kubernetes cluster with permission to pull images from it
+- **Why:** the setup is repeatable, can be reviewed like code, and shows changes before making them
+- **Learned:** state links the code to real resources. Renaming a resource in code makes Terraform want to destroy and recreate it, unless you update the state too
+- **What went wrong:** my first choice of VM size wasn't available on my subscription. The size is a variable, so it was a one-line change
+
+## Would improve next
+
+- Move the Terraform state from my laptop to shared Azure storage with locking
+- Fix the vulnerable packages that `npm audit` found in the original app (12 at the start)
+- Store the Azure storage key somewhere safer than a `.env` file
+- Give the file list lasting storage in the cluster
+
+## Costs
+
+- Budget: £30
+- Stop the cluster at the end of each day: `az aks stop --resource-group rg-filevault-woc --name aks-filevault`
+- Start it again: `az aks start --resource-group rg-filevault-woc --name aks-filevault`
+- Delete everything after the demo
