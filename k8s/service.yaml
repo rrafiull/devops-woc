@@ -1,0 +1,15 @@
+# Gives FileVault a public IP address and sends traffic to its pod
+apiVersion: v1
+kind: Service
+metadata:
+  name: filevault
+  labels:
+    app: filevault
+spec:
+  type: LoadBalancer
+  selector:
+    app: filevault
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

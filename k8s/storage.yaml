@@ -1,0 +1,15 @@
+# A small Azure disk for FileVault's file list, so it survives when the pod
+# is replaced. The uploaded files themselves are in Azure Blob Storage.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: filevault-data
+  labels:
+    app: filevault
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: managed-csi
+  resources:
+    requests:
+      storage: 1Gi
