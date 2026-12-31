@@ -70,10 +70,19 @@
 - **Found a bug:** a missing file returns a 500 server error, when it should be a 404
 - **What went wrong:** the logs were empty at first because the setting that sends them hadn't been created. Azure's monitoring service wasn't switched on for my subscription, so I registered it and applied again
 
+## Module 11: Security (optional)
+
+- **Tools:** OWASP ZAP, npm audit, Azure custom roles
+- **What I did:** scanned local copies of the app before and after fixing it, and cut the pipeline's access down to four permissions
+- **Why:** each part should only be able to do its own job, so a mistake or a leak does less damage
+- **Results:** ZAP medium risks went from 4 to 1, and vulnerable packages from 12 to 0
+- **Biggest find:** a file's name could run code in visitors' browsers. ZAP missed it, and it was found by reviewing the code
+- **Learned:** scanners are a good start, but they don't replace code review
+
 ## Would improve next
 
 - Move the Terraform state from my laptop to shared Azure storage with locking
-- Fix the vulnerable packages that `npm audit` found in the original app (12 at the start)
+- Make the SonarQube check required, so code that fails it can't be merged
 - Add a login, so the site doesn't have to be limited to my IP address
 - Keep the file list in a database, so the app can run more than one copy
 
