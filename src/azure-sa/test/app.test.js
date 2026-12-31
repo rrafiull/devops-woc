@@ -108,9 +108,9 @@ describe('FileVault', () => {
         assert.strictEqual(askedAzure, false);
     });
 
-    it('rejects a file over 10 MB', async () => {
+    it('rejects a file over 8 MB', async () => {
         await request(app).post('/upload').field('note', 'Big')
-            .attach('file', Buffer.alloc(10 * 1024 * 1024 + 1), 'big.bin').expect(413);
+            .attach('file', Buffer.alloc(8000001), 'big.bin').expect(413);
     });
 
     it('removes the temporary copy when an upload fails', async () => {

@@ -19,7 +19,7 @@ if (process.env.DATA_DIR) {
 
 const upload = multer({
     dest: 'uploads/',
-    limits: { fileSize: 10 * 1024 * 1024, files: 1 } // 10 MB, so nobody can fill the disk
+    limits: { fileSize: 8000000, files: 1 } // 8 MB, so nobody can fill the disk
 });
 
 const sharedKeyCredential = new StorageSharedKeyCredential(
@@ -160,7 +160,7 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
     if (err instanceof multer.MulterError) {
         const tooBig = err.code === 'LIMIT_FILE_SIZE';
-        return res.status(tooBig ? 413 : 400).send(tooBig ? 'File is over 10 MB.' : 'Invalid upload.');
+        return res.status(tooBig ? 413 : 400).send(tooBig ? 'File is over 8 MB.' : 'Invalid upload.');
     }
     next(err);
 });

@@ -20,7 +20,7 @@
 | 2 | High | No login | Code review | Anyone who can reach the site can upload and delete files | Limited to approved IP addresses. Adding a login is the proper fix | Reduced |
 | 3 | High | 12 vulnerable packages, including `express` and `multer` | `npm audit` | Mostly crashing the app with crafted requests | Updated. The pipeline now blocks packages with critical vulnerabilities | Fixed |
 | 4 | Medium | Any file in the storage container could be deleted by its key, even if FileVault didn't list it | Code review | Loss of data belonging to something else | Only files on FileVault's list can be deleted | Fixed |
-| 5 | Medium | No upload size limit, and rejected uploads were left on the disk | Code review | Someone fills the disk and stops the app | 10 MB limit, and temporary files are always removed | Fixed |
+| 5 | Medium | No upload size limit, and rejected uploads were left on the disk | Code review | Someone fills the disk and stops the app | 8 MB limit, and temporary files are always removed | Fixed |
 | 6 | Medium | No content security policy (2 alerts) | ZAP | Nothing to limit the damage from injected code | Policy added | Fixed |
 | 7 | Medium | Missing anti-clickjacking header | ZAP | The site could be hidden inside another page to trick people into clicking | The site can no longer be framed | Fixed |
 | 8 | Medium | No integrity check on the Google Fonts stylesheet | ZAP | If Google Fonts were compromised, it could change how the page looks | Google changes this file, so a fixed check would break it. The content policy stops it running scripts. Hosting the font ourselves would remove the risk | Accepted |
