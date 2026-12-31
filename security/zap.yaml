@@ -1,0 +1,40 @@
+# ZAP scan plan: explore the site, check every page, then try common attacks.
+# Attacks are only safe because this targets a throwaway local copy.
+env:
+  contexts:
+    - name: filevault
+      urls: ["${TARGET}"]
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  - type: requestor
+    requests:
+      - url: "${TARGET}/files"
+        method: GET
+      - url: "${TARGET}/app.js"
+        method: GET
+  - type: spider
+    parameters:
+      context: filevault
+      maxDuration: 2
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 3
+  - type: activeScan
+    parameters:
+      context: filevault
+      maxScanDurationInMins: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${REPORT_DIR}
+      reportFile: zap-${NAME}.html
+      reportTitle: FileVault scan (${NAME} the fixes)
+  - type: report
+    parameters:
+      template: traditional-md
+      reportDir: ${REPORT_DIR}
+      reportFile: zap-${NAME}.md
+      reportTitle: FileVault scan (${NAME} the fixes)

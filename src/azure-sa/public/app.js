@@ -55,11 +55,17 @@ async function loadFiles() {
     `;
     files.forEach(file => {
         const row = document.createElement('tr');
-        row.innerHTML = `
-            <td>${file.name}</td>
-            <td>${file.key}</td>
-            <td><button onclick="deleteFile('${file.key}')">Delete</button></td>
-        `;
+
+        // Add names as plain text, never as HTML, so a name can't run code
+        [file.name, file.key].forEach(text => {
+            row.insertCell().textContent = text;
+        });
+
+        const button = document.createElement('button');
+        button.textContent = 'Delete';
+        button.addEventListener('click', () => deleteFile(file.key));
+        row.insertCell().appendChild(button);
+
         table.querySelector('tbody').appendChild(row);
     });
 
@@ -67,7 +73,7 @@ async function loadFiles() {
 }
 
 async function deleteFile(fileKey) {
-    const response = await fetch(`/files/${fileKey}`, {
+    const response = await fetch(`/files/${encodeURIComponent(fileKey)}`, {
         method: 'DELETE',
     });
 

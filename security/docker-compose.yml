@@ -1,0 +1,36 @@
+# A safe place to scan FileVault: two local copies with fake storage details,
+# so nothing here can reach Azure or the live site.
+#   bash security/scan.sh
+name: filevault-security
+
+x-app: &app
+  environment: &fake-settings
+    AZURE_STORAGE_ACCOUNT_NAME: fake
+    AZURE_STORAGE_ACCOUNT_KEY: bm90LWEtcmVhbC1rZXk= # not a real key
+    AZURE_CONTAINER_NAME: fake
+    PORT: 3000
+  volumes:
+    # One of these file names contains code, to test for cross-site scripting
+    - ./example-files.json:/data/filesData.json:ro
+
+services:
+  # The version before the security fixes, built from its commit on GitHub
+  before:
+    <<: *app
+    build: https://github.com/rrafiull/devops-woc.git#dfb4de6cc73f6ed2715b2c7b787732340572569e:src/azure-sa
+    ports: ["127.0.0.1:4001:3000"]
+
+  # The version in this folder
+  after:
+    <<: *app
+    build: ../src/azure-sa
+    ports: ["127.0.0.1:4002:3000"]
+
+  zap:
+    image: ghcr.io/zaproxy/zaproxy:stable
+    profiles: [scan]
+    volumes:
+      - .:/zap/wrk:rw
+    environment:
+      REPORT_DIR: /zap/wrk/reports
+    command: zap.sh -cmd -autorun /zap/wrk/zap.yaml
