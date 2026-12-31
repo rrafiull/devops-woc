@@ -54,6 +54,15 @@ describe('FileVault', () => {
         await request(app).get('/').expect('X-App-Version', 'test-version');
     });
 
+    it('reports metrics, including failed requests', async () => {
+        BlockBlobClient.prototype.delete = async () => { throw new Error('Azure is down'); };
+        await request(app).delete('/files/unknown').expect(500);
+
+        const { text } = await request(app).get('/metrics').expect(200);
+        assert.match(text, /process_resident_memory_bytes \d+/);
+        assert.match(text, /http_request_duration_seconds_count\{method="DELETE",route="\/files\/:key",status="500"\} 1/);
+    });
+
     it('starts with no files', async () => {
         await request(app).get('/files').expect(200, []);
     });

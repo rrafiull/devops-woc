@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: filevault
+    scheme: https
+    static_configs:
+      - targets: ["app-filevault-raf2026.azurewebsites.net"]
