@@ -60,6 +60,16 @@
 - **Secrets:** the storage key is in Key Vault, and only the app can read it. The pipeline signs in to Azure with a short-lived token, so there's no password in GitHub
 - **What went wrong:** my free account allowed no App Service machines in UK South. The region is a variable, so I moved the web app to Sweden Central
 
+## Module 10: Monitoring and Logging
+
+- **Tools:** Prometheus, Grafana, Azure Monitor Logs
+- **What I did:** added metrics to the app, built a dashboard and five alert rules, and sent the live site's logs to Azure
+- **Why:** metrics show that something is wrong, and logs show why
+- **Tested it:** I caused errors on purpose. The alert fired, and the logs traced it to deleting a file that didn't exist
+- **Learned:** a site can be "up" and still be failing every request, so checking that it's online isn't enough
+- **Found a bug:** a missing file returns a 500 server error, when it should be a 404
+- **What went wrong:** the logs were empty at first because the setting that sends them hadn't been created. Azure's monitoring service wasn't switched on for my subscription, so I registered it and applied again
+
 ## Would improve next
 
 - Move the Terraform state from my laptop to shared Azure storage with locking
