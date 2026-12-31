@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
+const metrics = require('prom-client');
 require('dotenv').config();
 
 const { BlobServiceClient, StorageSharedKeyCredential } = require('@azure/storage-blob');
@@ -48,6 +49,30 @@ let files = loadFilesData();
 // Show which version is running, so a deployment can be checked
 app.use((req, res, next) => {
     res.set('X-App-Version', process.env.APP_VERSION || 'dev');
+    next();
+});
+
+// Metrics for Prometheus: CPU and memory, plus how long each request takes
+metrics.collectDefaultMetrics();
+const requestDuration = new metrics.Histogram({
+    name: 'http_request_duration_seconds',
+    help: 'How long requests take, in seconds',
+    labelNames: ['method', 'route', 'status'],
+    buckets: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]
+});
+
+app.get('/metrics', async (req, res) => {
+    res.set('Content-Type', metrics.register.contentType);
+    res.send(await metrics.register.metrics());
+});
+
+app.use((req, res, next) => {
+    const stopTimer = requestDuration.startTimer();
+    res.on('finish', () => {
+        // Use the route pattern, not the full URL, so there aren't endless labels
+        const route = req.route ? req.route.path : 'static';
+        stopTimer({ method: req.method, route, status: res.statusCode });
+    });
     next();
 });
 

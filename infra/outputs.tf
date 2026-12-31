@@ -22,3 +22,8 @@ output "pipeline_client_id" {
   description = "Goes in the GitHub variable AZURE_CLIENT_ID"
   value       = azurerm_user_assigned_identity.pipeline.client_id
 }
+
+output "log_workspace_id" {
+  description = "Use this to search the logs with the Azure CLI"
+  value       = azurerm_log_analytics_workspace.main.workspace_id
+}
