@@ -3,7 +3,7 @@
 # The upload only works if the app could read the storage key from Key Vault.
 set -euo pipefail
 
-SITE_URL="${SITE_URL:-https://$(az webapp show --name "$WEB_APP" --resource-group "$RESOURCE_GROUP" --query defaultHostName --output tsv)}"
+: "${SITE_URL:?Set this to the address of the site}"
 NAME="pipeline-check-${GITHUB_RUN_ID:-local}"
 
 echo "Waiting for version $GITHUB_SHA at $SITE_URL"

@@ -1,0 +1,30 @@
+# Proves what the pipeline's Azure identity can and can't do.
+# Run it by hand: Actions > Access check > Run workflow. It changes nothing.
+name: Access check
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  access-check:
+    name: Test the pipeline's permissions
+    runs-on: ubuntu-latest
+    env:
+      RESOURCE_GROUP: rg-filevault-woc
+      REGISTRY: filevaultraf2026
+      WEB_APP: app-filevault-raf2026
+      KEY_VAULT: kv-filevault-raf2026
+      STORAGE_ACCOUNT: filevaultraf2026
+      CLUSTER: aks-filevault
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Try each action
+        run: bash .github/scripts/check-access.sh

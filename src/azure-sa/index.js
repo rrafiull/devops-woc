@@ -1,4 +1,5 @@
 const express = require('express');
+const helmet = require('helmet');
 const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
@@ -16,7 +17,10 @@ if (process.env.DATA_DIR) {
     process.chdir(process.env.DATA_DIR);
 }
 
-const upload = multer({ dest: 'uploads/' });
+const upload = multer({
+    dest: 'uploads/',
+    limits: { fileSize: 8000000, files: 1 } // 8 MB, so nobody can fill the disk
+});
 
 const sharedKeyCredential = new StorageSharedKeyCredential(
     process.env.AZURE_STORAGE_ACCOUNT_NAME,
@@ -45,6 +49,22 @@ const saveFilesData = (files) => {
 };
 
 let files = loadFilesData();
+
+// Security headers. The content policy only lets the page run its own scripts.
+app.use(helmet({
+    contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+            defaultSrc: ["'self'"],
+            styleSrc: ["'self'", 'https://fonts.googleapis.com'],
+            fontSrc: ['https://fonts.gstatic.com'],
+            objectSrc: ["'none'"],
+            baseUri: ["'none'"],
+            formAction: ["'self'"],
+            frameAncestors: ["'none'"]
+        }
+    }
+}));
 
 // Show which version is running, so a deployment can be checked
 app.use((req, res, next) => {
@@ -81,28 +101,28 @@ app.use(express.json());
 
 app.post('/upload', upload.single('file'), async (req, res) => {
     const fileName = req.body.note;
-    if (!fileName) {
-        return res.status(400).send('File name is required.');
+
+    if (!req.file) {
+        return res.status(400).send('No file uploaded.');
     }
 
-    if (req.file) {
-        try {
-            const blobName = req.file.filename;
-            const blockBlobClient = containerClient.getBlockBlobClient(blobName);
-
-            await blockBlobClient.uploadFile(req.file.path);
-            fs.unlinkSync(req.file.path); // remove the file locally after upload
-
-            files.push({ name: fileName, key: blobName });
-            saveFilesData(files);
-
-            res.status(200).send('File uploaded successfully.');
-        } catch (err) {
-            console.error('Error uploading file:', err);
-            res.status(500).send('Failed to upload file.');
+    try {
+        if (!fileName) {
+            return res.status(400).send('File name is required.');
         }
-    } else {
-        res.status(400).send('No file uploaded.');
+
+        const blobName = req.file.filename;
+        await containerClient.getBlockBlobClient(blobName).uploadFile(req.file.path);
+
+        files.push({ name: fileName, key: blobName });
+        saveFilesData(files);
+
+        res.status(200).send('File uploaded successfully.');
+    } catch (err) {
+        console.error('Error uploading file:', err);
+        res.status(500).send('Failed to upload file.');
+    } finally {
+        fs.rmSync(req.file.path, { force: true }); // always remove the temporary copy
     }
 });
 
@@ -113,9 +133,13 @@ app.get('/files', (req, res) => {
 app.delete('/files/:key', async (req, res) => {
     const fileKey = req.params.key;
 
+    // Only delete files on the list, not anything else in the storage container
+    if (!files.some(file => file.key === fileKey)) {
+        return res.status(404).send('File not found.');
+    }
+
     try {
-        const blockBlobClient = containerClient.getBlockBlobClient(fileKey);
-        await blockBlobClient.delete();
+        await containerClient.getBlockBlobClient(fileKey).deleteIfExists();
 
         files = files.filter(file => file.key !== fileKey);
         saveFilesData(files);
@@ -125,6 +149,20 @@ app.delete('/files/:key', async (req, res) => {
         console.error('Error deleting file:', err);
         res.status(500).send('Failed to delete file.');
     }
+});
+
+// Express's own "not found" page would replace our content policy
+app.use((req, res) => {
+    res.status(404).send('Not found.');
+});
+
+// Bad uploads are the sender's mistake, not a server error
+app.use((err, req, res, next) => {
+    if (err instanceof multer.MulterError) {
+        const tooBig = err.code === 'LIMIT_FILE_SIZE';
+        return res.status(tooBig ? 413 : 400).send(tooBig ? 'File is over 8 MB.' : 'Invalid upload.');
+    }
+    next(err);
 });
 
 if (require.main === module) {

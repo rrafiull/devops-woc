@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Holiday photo",
+    "key": "example-1"
+  },
+  {
+    "name": "<img src=x onerror=\"alert('This file name just ran code in your browser')\">",
+    "key": "example-2"
+  }
+]

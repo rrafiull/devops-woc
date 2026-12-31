@@ -14,8 +14,6 @@ module.exports = [
     },
     {
         files: ['public/**/*.js'],
-        languageOptions: { sourceType: 'script', globals: globals.browser },
-        // deleteFile is called from an onclick attribute in the page
-        rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^deleteFile$' }] }
+        languageOptions: { sourceType: 'script', globals: globals.browser }
     }
 ];
